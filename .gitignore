@@ -1,0 +1,29 @@
+# Local AI assistant context (not for public repo)
+CLAUDE.md
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# IDEs
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local config / secrets — Proton sessions are stored in ~/.config/proton-calendar-cli
+session.json
+config.toml
