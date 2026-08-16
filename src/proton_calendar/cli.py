@@ -182,8 +182,8 @@ def events(days: int, cal_id: str | None, timezone_str: str):
 
                 from zoneinfo import ZoneInfo
                 tz = ZoneInfo(timezone_str)
-                start_dt = event.start_dt.astimezone(tz)
-                end_dt = event.end_dt.astimezone(tz)
+                start_dt = event.start_for_display(tz)
+                end_dt = event.end_for_display(tz)
 
                 if event.all_day:
                     click.echo(f"  {start_dt.strftime('%Y-%m-%d')} (all day)  {summary}{location}")
@@ -205,10 +205,13 @@ def events(days: int, cal_id: str | None, timezone_str: str):
             end_time = raw.get("EndTime", 0)
             start_dt = datetime.fromtimestamp(start_time, tz=timezone.utc)
             end_dt = datetime.fromtimestamp(end_time, tz=timezone.utc)
-            click.echo(
-                f"  {start_dt.strftime('%Y-%m-%d %H:%M')} - "
-                f"{end_dt.strftime('%H:%M')}  (encrypted)"
-            )
+            if raw.get("FullDay"):
+                click.echo(f"  {start_dt.strftime('%Y-%m-%d')} (all day)  (encrypted)")
+            else:
+                click.echo(
+                    f"  {start_dt.strftime('%Y-%m-%d %H:%M')} - "
+                    f"{end_dt.strftime('%H:%M')}  (encrypted)"
+                )
             click.echo(f"    ID: {raw.get('ID', '')}")
 
     click.echo()

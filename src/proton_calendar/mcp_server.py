@@ -163,8 +163,8 @@ def list_events(days: int = 7) -> str:
                 addr_pass,
             )
             summary = event.summary or "(no title)"
-            start_dt = event.start_dt.astimezone(tz)
-            end_dt = event.end_dt.astimezone(tz)
+            start_dt = event.start_for_display(tz)
+            end_dt = event.end_for_display(tz)
 
             if event.all_day:
                 time_str = f"{start_dt.strftime('%a %d %b')} (all day)"
