@@ -10,6 +10,7 @@ import logging
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from icalendar import Calendar as iCal
 
@@ -53,6 +54,26 @@ class ProtonEvent:
     @property
     def end_dt(self) -> datetime:
         return datetime.fromtimestamp(self.end_time, tz=timezone.utc)
+
+    def start_for_display(self, tz: ZoneInfo) -> datetime:
+        """Instant to print for this event in tz.
+
+        All-day events are DATE values stored as UTC midnight of that date.
+        Converting that instant through a west-of-UTC zone (e.g. Chicago)
+        shifts the calendar day back by one. Timed events still convert.
+        """
+        utc_dt = self.start_dt
+        if self.all_day:
+            d = utc_dt.date()
+            return datetime(d.year, d.month, d.day, tzinfo=tz)
+        return utc_dt.astimezone(tz)
+
+    def end_for_display(self, tz: ZoneInfo) -> datetime:
+        utc_dt = self.end_dt
+        if self.all_day:
+            d = utc_dt.date()
+            return datetime(d.year, d.month, d.day, tzinfo=tz)
+        return utc_dt.astimezone(tz)
 
 
 def query_events(
@@ -193,15 +214,24 @@ def _parse_ical_into_event(event: ProtonEvent, ical_str: str):
                 if "STATUS" in component:
                     event.status = str(component.get("STATUS", "CONFIRMED"))
                 if "DTSTART" in component:
-                    dt = component.get("DTSTART").dt
-                    if hasattr(dt, "timestamp"):
-                        event.start_time = int(dt.timestamp())
+                    event.start_time = _ical_dt_to_unix(component.get("DTSTART").dt)
                 if "DTEND" in component:
-                    dt = component.get("DTEND").dt
-                    if hasattr(dt, "timestamp"):
-                        event.end_time = int(dt.timestamp())
+                    event.end_time = _ical_dt_to_unix(component.get("DTEND").dt)
     except Exception as e:
         logger.debug("Failed to parse iCal data: %s", e)
+
+
+def _ical_dt_to_unix(dt) -> int:
+    """Unix seconds for an icalendar DTSTART/DTEND value.
+
+    VALUE=DATE is a floating calendar date. Proton stores that as UTC midnight
+    of the date. Do not use naive datetime.timestamp() (local machine TZ).
+    """
+    if isinstance(dt, datetime):
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return int(dt.timestamp())
+    return int(datetime(dt.year, dt.month, dt.day, tzinfo=timezone.utc).timestamp())
 
 
 def build_event_ical(
